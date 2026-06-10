@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
-import { useAppData } from '../context/AppDataContext';
+import { useAppData, defaultMaterials } from '../context/AppDataContext';
 import { Trophy, Star, BookOpen, Clock, AlertCircle, Users, Database } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line } from 'recharts';
@@ -18,8 +18,40 @@ export default function Dashboard() {
 
 function StudentDashboard() {
   const { user } = useAuth();
-  const { assignments, tests, rewards } = useAppData();
+  const { assignments, tests, questions, rewards } = useAppData();
   const student = user as Student;
+
+  const getStudentAverageScore = (studentId: string) => {
+    let totalAchieved = 0;
+    let totalMax = 0;
+
+    assignments.forEach(a => {
+      const sub = a.submissions?.[studentId];
+      if (sub?.score !== undefined) {
+        totalAchieved += Number(sub.score);
+        totalMax += Number(a.totalScore || 10);
+      }
+    });
+
+    tests.forEach(t => {
+      const sub = t.submissions?.[studentId];
+      if (sub?.score !== undefined) {
+        totalAchieved += Number(sub.score);
+        let testMax = 0;
+        t.questions?.forEach(qId => {
+           const q = questions.find(qu => qu.id === qId);
+           if (q) testMax += q.points || 10;
+        });
+        if (testMax === 0) testMax = 100;
+        totalMax += testMax;
+      }
+    });
+
+    if (totalMax === 0) return 0;
+    return Math.round((totalAchieved / totalMax) * 100);
+  };
+
+  const avgScore = getStudentAverageScore(student.id);
 
   const pendingAssignments = assignments.filter(a => 
     (!a.studentId || a.studentId === 'all' || a.studentId === user?.id) && 
@@ -56,8 +88,8 @@ function StudentDashboard() {
         {[
           { icon: Trophy, label: 'Cấp độ', value: student?.level || 1, color: 'text-amber-500', bg: 'bg-amber-100' },
           { icon: Star, label: 'Điểm XP', value: student?.xp || 0, color: 'text-violet-500', bg: 'bg-violet-100' },
-          { icon: Clock, label: 'Giờ học', value: student?.learningTimeHours || 0, color: 'text-emerald-500', bg: 'bg-emerald-100' },
-          { icon: BookOpen, label: 'Bài tập', value: student?.assignmentsCompleted || 0, color: 'text-blue-500', bg: 'bg-blue-100' },
+          { icon: BookOpen, label: 'Điểm TB', value: `${avgScore}%`, color: 'text-emerald-500', bg: 'bg-emerald-100' },
+          { icon: Database, label: 'Bài tập', value: student?.assignmentsCompleted || 0, color: 'text-blue-500', bg: 'bg-blue-100' },
         ].map((stat, i) => (
           <motion.div 
             key={stat.label}
@@ -131,7 +163,7 @@ function StudentDashboard() {
 }
 
 function TeacherDashboard() {
-  const { students, assignments, tests, addAssignment, addTest, addQuestion } = useAppData();
+  const { students, assignments, tests, addAssignment, addTest, addQuestion, addMaterial } = useAppData();
   const [seeding, setSeeding] = useState(false);
 
   const handleSeedData = async () => {
@@ -148,6 +180,10 @@ function TeacherDashboard() {
       // Seed Questions
       for (const q of mockQuestions) {
         await addQuestion(q);
+      }
+      // Seed Materials
+      for (const m of defaultMaterials) {
+        await addMaterial(m);
       }
       alert('Đã khôi phục dữ liệu mẫu thành công!');
     } catch (e: any) {

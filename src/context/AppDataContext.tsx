@@ -10,7 +10,7 @@ const defaultGames: GameConfig[] = [
   { id: 'ocean', iconType: 'ocean', name: 'Thám hiểm Đại dương', description: 'Trả lời câu hỏi Đúng/Sai để tìm kho báu đánh rơi.', playCount: 42, isActive: true, maxQuestions: 5 }
 ];
 
-const defaultMaterials: LearningMaterial[] = [
+export const defaultMaterials: LearningMaterial[] = [
   { id: '1', title: 'Khám phá Hệ Mặt Trời', description: 'Tìm hiểu về các hành tinh và ngôi sao.', type: 'video', url: 'https://www.w3schools.com/html/mov_bbb.mp4', thumbnail: 'https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=400&q=80' },
   { id: '2', title: 'Phân Số Cơ Bản', description: 'Hướng dẫn học phân số cho bé.', type: 'pdf', url: '#', thumbnail: 'https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=400&q=80' },
   { id: '3', title: 'Quá trình Quang Hợp', description: 'Cây cối tự làm thức ăn như thế nào.', type: 'video', url: 'https://www.w3schools.com/html/mov_bbb.mp4', thumbnail: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=400&q=80' },
@@ -25,7 +25,9 @@ interface AppDataContextType extends AppState {
   addQuestion: (question: Question) => Promise<void>;
   updateQuestion: (question: Question) => Promise<void>;
   deleteQuestion: (questionId: string) => Promise<void>;
+  addGame: (game: GameConfig) => Promise<void>;
   updateGame: (game: GameConfig) => Promise<void>;
+  deleteGame: (gameId: string) => Promise<void>;
   addMaterial: (material: LearningMaterial) => Promise<void>;
   deleteMaterial: (materialId: string) => Promise<void>;
   addStudent: (student: Student) => Promise<void>;
@@ -69,7 +71,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
     const unsubMaterials = onSnapshot(collection(db, 'materials'), (snapshot) => {
       const dbMaterials = snapshot.docs.map(doc => doc.data() as LearningMaterial);
-      setMaterials(dbMaterials.length > 0 ? dbMaterials : defaultMaterials);
+      setMaterials(dbMaterials);
+    });
+
+    const unsubGames = onSnapshot(collection(db, 'games'), (snapshot) => {
+      const dbGames = snapshot.docs.map(doc => doc.data() as GameConfig);
+      setGames(dbGames.length > 0 ? dbGames : defaultGames);
     });
 
     return () => {
@@ -79,6 +86,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       unsubQuestions();
       unsubRewards();
       unsubMaterials();
+      unsubGames();
     };
   }, []);
 
@@ -128,9 +136,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     await deleteDoc(doc(db, 'questions', questionId));
   };
   
+  const addGame = async (game: GameConfig) => {
+    await setDoc(doc(db, 'games', game.id), sanitizeUndefined(game));
+  };
+
   const updateGame = async (updatedGame: GameConfig) => {
-    // For local UI currently, you can also sync GameConfigs to firestore
-    setGames((prev) => prev.map((g) => (g.id === updatedGame.id ? updatedGame : g)));
+    await setDoc(doc(db, 'games', updatedGame.id), sanitizeUndefined(updatedGame), { merge: true });
+  };
+
+  const deleteGame = async (gameId: string) => {
+    await deleteDoc(doc(db, 'games', gameId));
   };
 
   const addMaterial = async (material: LearningMaterial) => {
@@ -172,7 +187,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         addQuestion,
         updateQuestion,
         deleteQuestion,
+        addGame,
         updateGame,
+        deleteGame,
         addMaterial,
         deleteMaterial,
         addStudent,

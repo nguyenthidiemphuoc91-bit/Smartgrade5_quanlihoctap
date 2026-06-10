@@ -17,6 +17,7 @@ import Students from './pages/Students';
 import AIAssistant from './pages/AIAssistant';
 import Games from './pages/Games';
 import QuestionBank from './pages/QuestionBank';
+import TestDetail from './pages/TestDetail';
 
 function AppRoutes() {
   return (
@@ -28,6 +29,7 @@ function AppRoutes() {
         <Route path="assignments" element={<Assignments />} />
         <Route path="assignments/:id" element={<AssignmentDetail />} />
         <Route path="tests" element={<Tests />} />
+        <Route path="test-details/:id" element={<TestDetail />} />
         <Route path="tests/:id" element={<TestRunner />} />
         <Route path="ranking" element={<Ranking />} />
         <Route path="students" element={<Students />} />

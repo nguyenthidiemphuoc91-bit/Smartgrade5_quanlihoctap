@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppData } from '../context/AppDataContext';
+import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { gradeShortAnswer } from '../utils/aiGrading';
-import { CheckCircle, XCircle, ArrowRight, ArrowLeft, Download } from 'lucide-react';
+import { CheckCircle, XCircle, ArrowRight, ArrowLeft, Download, Trophy, Upload, Camera, FileText } from 'lucide-react';
 
 export default function TestRunner() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { tests, questions } = useAppData();
+  const { tests, questions, students, updateStudent, updateTest } = useAppData();
+  const { user } = useAuth();
   const test = tests.find(t => t.id === id);
   const testQuestions = test ? questions.filter(q => test.questions.includes(q.id)) : [];
   
@@ -20,62 +22,24 @@ export default function TestRunner() {
   const [score, setScore] = useState(0);
   const { width, height } = useWindowSize();
 
-  const handleDownload = async (fileUrl?: string, fileName?: string) => {
-    if (!fileUrl) return;
-    if (fileUrl.startsWith('data:')) {
-      try {
-        const parts = fileUrl.split(';base64,');
-        const contentType = parts[0].split(':')[1];
-        const raw = window.atob(parts[1]);
-        const rawLength = raw.length;
-        const uInt8Array = new Uint8Array(rawLength);
-        for (let i = 0; i < rawLength; ++i) {
-          uInt8Array[i] = raw.charCodeAt(i);
-        }
-        const blob = new Blob([uInt8Array], { type: contentType });
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = fileName || "Tailieu.pdf";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
-      } catch (err) {
-        console.error("Download Error", err);
-        const link = document.createElement('a');
-        link.href = fileUrl;
-        link.download = fileName || "Tailieu.pdf";
-        link.click();
-      }
-    } else {
-      try {
-        if (fileUrl.startsWith('http')) {
-          const response = await fetch(fileUrl);
-          if (!response.ok) throw new Error('Network response was not ok');
-          const blob = await response.blob();
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = fileName || "Tailieu.pdf";
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
-        } else {
-          const link = document.createElement('a');
-          link.href = fileUrl;
-          link.download = fileName || "Tailieu.pdf";
-          link.click();
-        }
-      } catch (error) {
-        console.error("Download failed, opening in new tab", error);
-        window.open(fileUrl, '_blank');
-      }
-    }
-  };
+  const [uploadedFiles, setUploadedFiles] = useState<{name: string, url: string}[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   if (!test) return <div>Không tìm thấy bài kiểm tra</div>;
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const url = URL.createObjectURL(file);
+      setUploadedFiles(prev => [...prev, { name: file.name, url }]);
+    }
+    if (e.target) e.target.value = '';
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
 
   const currentQ = testQuestions[currentQIndex];
 
@@ -86,7 +50,7 @@ export default function TestRunner() {
     if (currentQIndex > 0) setCurrentQIndex(prev => prev - 1);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     let totalScore = 0;
     testQuestions.forEach(q => {
       const ans = answers[q.id];
@@ -106,6 +70,39 @@ export default function TestRunner() {
 
     setScore(totalScore);
     setShowResult(true);
+
+    if (user && user.role === 'student') {
+      const newCompletedBy = test.completedBy ? [...test.completedBy] : [];
+      if (!newCompletedBy.includes(user.id)) {
+         newCompletedBy.push(user.id);
+      }
+      
+      const currentSubmissions = test.submissions ? { ...test.submissions } : {};
+      currentSubmissions[user.id] = {
+         answers,
+         score: totalScore,
+         uploadedFiles,
+         submittedAt: new Date().toISOString()
+      };
+      
+      if (updateTest) await updateTest({ ...test, completedBy: newCompletedBy, submissions: currentSubmissions });
+
+      const student = students.find(s => s.id === user.id);
+      if (student) {
+         const updatedXp = (student.xp || 0) + totalScore;
+         const newBadges = [...(student.badges || [])];
+         if (updatedXp >= 100 && !newBadges.includes("100 Điểm")) newBadges.push("100 Điểm");
+         if (updatedXp >= 500 && !newBadges.includes("Học sinh xuất sắc")) newBadges.push("Học sinh xuất sắc");
+         
+         if (updateStudent) {
+            await updateStudent({
+              ...student,
+              xp: updatedXp,
+              badges: newBadges
+            });
+         }
+      }
+    }
   };
 
   const maxScore = testQuestions.reduce((sum, q) => sum + q.points, 0);
@@ -123,7 +120,7 @@ export default function TestRunner() {
         >
           {isPerfect ? (
             <div className="text-yellow-500 mb-6 flex justify-center">
-              <TrophyIcon className="w-32 h-32" />
+              <Trophy className="w-32 h-32" />
             </div>
           ) : (
             <div className="text-sky-500 mb-6 flex justify-center">
@@ -171,12 +168,15 @@ export default function TestRunner() {
                 {test.image && <img src={test.image} alt="Tài liệu kiểm tra" className="h-32 object-contain rounded-xl border border-sky-100 shadow-sm" />}
                 {test.audio && <audio controls src={test.audio} className="w-64 max-w-sm" />}
                 {test.fileUrl && (
-                  <button 
-                    onClick={() => handleDownload(test.fileUrl, test.fileName)} 
+                  <a 
+                    href={test.fileUrl}
+                    download={test.fileName || "Tailieu.pdf"}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="bg-sky-50 text-sky-700 font-bold px-4 py-2 rounded-xl border border-sky-200 hover:bg-sky-100 transition inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Download className="w-4 h-4" /> Tải tài liệu đính kèm
-                  </button>
+                  </a>
                 )}
              </div>
           )}
@@ -186,14 +186,59 @@ export default function TestRunner() {
         </div>
 
         {/* Footer Navigation */}
-        <div className="bg-white p-4 border-t border-sky-100 flex justify-between items-center">
-          <p className="text-sky-600 font-medium">Vui lòng làm bài ra giấy hoặc file Word rồi nộp lại cho giáo viên.</p>
-          <button
-            onClick={() => setShowResult(true)}
-            className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-xl font-bold shadow-md transition"
-          >
-            Đã hoàn thành <CheckCircle className="w-5 h-5" />
-          </button>
+        <div className="bg-white p-4 border-t border-sky-100 flex flex-col gap-4">
+          <div className="flex gap-4">
+             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx" />
+             <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
+             
+             <button 
+               onClick={() => fileInputRef.current?.click()}
+               className="flex-1 border-2 border-dashed border-sky-200 hover:border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-700 p-4 rounded-xl transition flex items-center justify-center gap-2"
+             >
+               <Upload className="w-5 h-5 text-sky-400" />
+               <span className="font-bold text-sm">Tải file lên</span>
+             </button>
+             
+             <button 
+               onClick={() => cameraInputRef.current?.click()}
+               className="flex-1 border-2 border-dashed border-emerald-200 hover:border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 p-4 rounded-xl transition flex items-center justify-center gap-2"
+             >
+               <Camera className="w-5 h-5 text-emerald-400" />
+               <span className="font-bold text-sm">Chụp ảnh</span>
+             </button>
+          </div>
+
+          {uploadedFiles.length > 0 && (
+             <div className="space-y-2">
+               <h4 className="font-bold text-sky-900 border-b border-sky-100 pb-1 text-sm">Tệp đã tải lên</h4>
+               <ul className="space-y-2">
+                 {uploadedFiles.map((f, i) => (
+                   <li key={i} className="flex items-center justify-between p-2 bg-slate-50 border border-sky-100 rounded-lg">
+                     <div className="flex items-center gap-2 overflow-hidden">
+                       {f.name.match(/\.(jpg|jpeg|png|gif)$/i) ? (
+                          <img src={f.url} alt="thumbnail" className="w-6 h-6 object-cover rounded" />
+                       ) : (
+                          <FileText className="w-4 h-4 text-sky-500" />
+                       )}
+                       <span className="font-medium text-sky-800 text-xs truncate" title={f.name}>{f.name}</span>
+                     </div>
+                     <button onClick={() => handleRemoveFile(i)} className="p-1 text-red-500 hover:bg-red-50 rounded transition">
+                       <XCircle className="w-4 h-4" />
+                     </button>
+                   </li>
+                 ))}
+               </ul>
+             </div>
+          )}
+          <div className="flex justify-between items-center mt-2">
+             <p className="text-sky-600 font-medium text-sm">Vui lòng nộp lại bài làm cho giáo viên.</p>
+             <button
+               onClick={handleSubmit}
+               className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-xl font-bold shadow-md transition"
+             >
+               Nộp bài <CheckCircle className="w-5 h-5" />
+             </button>
+          </div>
         </div>
       </div>
     );
@@ -255,9 +300,9 @@ export default function TestRunner() {
               )}
               {currentQ.excelUrl && (
                 <div className="mt-6 flex flex-wrap gap-4">
-                  <button onClick={() => handleDownload(currentQ.excelUrl, "tailieu.xlsx")} className="bg-emerald-50 text-emerald-600 font-bold px-4 py-2 rounded-xl border border-emerald-100 hover:bg-emerald-100 transition inline-flex items-center gap-2 cursor-pointer">
+                  <a href={currentQ.excelUrl} download="tailieu.xlsx" target="_blank" rel="noopener noreferrer" className="bg-emerald-50 text-emerald-600 font-bold px-4 py-2 rounded-xl border border-emerald-100 hover:bg-emerald-100 transition inline-flex items-center gap-2 cursor-pointer">
                      <Download className="w-4 h-4" /> Tải tài liệu Excel (.xlsx)
-                  </button>
+                  </a>
                 </div>
               )}
             </motion.div>

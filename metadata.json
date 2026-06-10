@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Smart Friend",
+  "description": "Nền tảng hỗ trợ học tập và quản lý học sinh tương tác",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

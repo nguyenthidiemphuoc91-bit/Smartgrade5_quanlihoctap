@@ -18,7 +18,7 @@ const getBadgeImage = (badgeName: string) => {
 };
 
 export default function Students() {
-  const { students, addStudent, updateStudent, deleteStudent } = useAppData();
+  const { students, addStudent, updateStudent, deleteStudent, assignments, tests, questions } = useAppData();
   const { isTeacher } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -32,6 +32,36 @@ export default function Students() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isTeacher) return <Navigate to="/" replace />;
+
+  const getStudentAverageScore = (studentId: string) => {
+    let totalAchieved = 0;
+    let totalMax = 0;
+
+    assignments.forEach(a => {
+      const sub = a.submissions?.[studentId];
+      if (sub?.score !== undefined) {
+        totalAchieved += Number(sub.score);
+        totalMax += Number(a.totalScore || 10);
+      }
+    });
+
+    tests.forEach(t => {
+      const sub = t.submissions?.[studentId];
+      if (sub?.score !== undefined) {
+        totalAchieved += Number(sub.score);
+        let testMax = 0;
+        t.questions?.forEach(qId => {
+           const q = questions.find(qu => qu.id === qId);
+           if (q) testMax += q.points || 10;
+        });
+        if (testMax === 0) testMax = 100;
+        totalMax += testMax;
+      }
+    });
+
+    if (totalMax === 0) return 0;
+    return Math.round((totalAchieved / totalMax) * 100);
+  };
 
   const handleDownloadTemplate = () => {
     const templateData = [
@@ -211,7 +241,7 @@ export default function Students() {
               <div className="bg-sky-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
                 <Star className="w-5 h-5 text-yellow-500 mb-1" />
                 <span className="text-xs text-sky-600 font-bold">Điểm TB</span>
-                <span className="text-lg font-bold text-sky-900">{student.averageScore}%</span>
+                <span className="text-lg font-bold text-sky-900">{getStudentAverageScore(student.id)}%</span>
               </div>
               <div className="bg-green-50 p-3 rounded-xl flex flex-col items-center justify-center text-center">
                 <FileText className="w-5 h-5 text-green-500 mb-1" />

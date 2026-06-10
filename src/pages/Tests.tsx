@@ -10,7 +10,7 @@ import { storage } from '../lib/firebase';
 
 export default function Tests() {
   const { tests, addTest, updateTest, deleteTest, questions } = useAppData();
-  const { isTeacher } = useAuth();
+  const { isTeacher, user } = useAuth();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
@@ -202,8 +202,11 @@ export default function Tests() {
               </span>
             </div>
 
-            <div className="mt-auto">
-              {!isTeacher && (
+            <div className="mt-auto flex flex-col gap-2">
+              <Link to={`/test-details/${test.id}`} className="flex items-center justify-center gap-2 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-xl font-bold transition">
+                Chi tiết
+              </Link>
+              {!isTeacher && !test.completedBy?.includes(user?.id || '') && (
                  <Link to={`/tests/${test.id}`} className="flex items-center justify-center gap-2 w-full bg-green-500 hover:bg-green-600 text-white py-3 border-b border-sky-100 rounded-xl font-bold transition">
                    <PlayCircle className="w-5 h-5" /> Bắt đầu ngay
                  </Link>

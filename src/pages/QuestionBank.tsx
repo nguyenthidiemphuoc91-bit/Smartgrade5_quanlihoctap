@@ -243,7 +243,7 @@ export default function QuestionBank() {
                  )}
                  {q.excelUrl && (
                    <div className="mt-3 flex gap-2">
-                     <a href={q.excelUrl} download="tailieu.xlsx" className="text-sm bg-emerald-50 text-emerald-600 font-bold px-3 py-1.5 rounded-lg border border-emerald-100 hover:bg-emerald-100 transition">Tải Excel đính kèm</a>
+                     <a href={q.excelUrl} download="tailieu.xlsx" target="_blank" rel="noopener noreferrer" className="text-sm bg-emerald-50 text-emerald-600 font-bold px-3 py-1.5 rounded-lg border border-emerald-100 hover:bg-emerald-100 transition">Tải Excel đính kèm</a>
                    </div>
                  )}
                  

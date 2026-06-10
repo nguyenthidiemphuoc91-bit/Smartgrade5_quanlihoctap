@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet, Navigate, Link } from 'react-router-dom';
+import { Outlet, Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   BookOpen, 
@@ -11,12 +11,14 @@ import {
   Bot,
   FileVideo,
   Gamepad2,
-  Database
+  Database,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '../utils/cn';
 
 export function Layout() {
   const { user, isTeacher, logout } = useAuth();
+  const location = useLocation();
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -36,68 +38,72 @@ export function Layout() {
 
   return (
     <div className="flex h-screen bg-slate-50 font-sans">
-      {/* Sidebar */}
-      <aside className="w-68 bg-white border-r border-slate-200 flex flex-col shadow-[2px_0_10px_rgba(0,0,0,0.02)] hidden md:flex">
-        <div className="p-6 flex items-center justify-center gap-3">
-          <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200 transform rotate-[-4deg]">
-            <BookOpen className="w-6 h-6" />
+      {/* Sidebar - Modernized with gradients */}
+      <aside className="w-64 bg-white/80 backdrop-blur-xl border-r border-indigo-100 flex flex-col shadow-[4px_0_24px_rgba(79,70,229,0.05)] hidden md:flex">
+        <div className="p-5 flex items-center justify-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-fuchsia-200 transform hover:scale-105 transition-transform duration-300">
+            <Sparkles className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-extrabold text-slate-800 tracking-tight font-display">Lớp 5 Thông Minh</h1>
+          <h1 className="text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-violet-600 to-fuchsia-600 tracking-tight">Smart Friend</h1>
         </div>
 
-        <nav className="flex-1 px-4 py-2 space-y-1.5 overflow-y-auto scrollbar-hide">
+        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-violet-100 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-violet-200 pb-4">
           {navItems.map((item) => {
             if (item.teacherOnly && !isTeacher) return null;
             if (item.studentOnly && isTeacher) return null;
+            const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
 
             return (
               <Link
                 key={item.name}
                 to={item.path}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-semibold text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+                  "flex items-center gap-3 px-3 py-3 rounded-2xl transition-all font-bold group",
+                  isActive 
+                    ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md shadow-fuchsia-200" 
+                    : "text-slate-500 hover:bg-violet-50 hover:text-violet-700"
                 )}
               >
-                <item.icon className="w-5 h-5" />
-                {item.name}
+                <item.icon className={cn("w-5 h-5", isActive ? "text-white" : "text-violet-400 group-hover:text-violet-600")} />
+                <span className="text-sm">{item.name}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-100">
-          <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 rounded-2xl mb-4 shadow-sm border border-slate-100">
-            <img src={user.avatar} alt="Avatar" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
+        <div className="p-4 border-t border-violet-100/50 bg-white/50">
+          <div className="flex items-center gap-3 px-3 py-2.5 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl mb-3 shadow-sm border border-indigo-100/50">
+            <img src={user.avatar} alt="Avatar" className="w-9 h-9 rounded-full border-2 border-white shadow-sm" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-slate-800 truncate">{user.name}</p>
-              <p className="text-xs text-indigo-600 font-medium capitalize">{user.role === 'teacher' ? 'Giáo viên' : 'Học sinh'}</p>
+              <p className="text-xs text-fuchsia-600 font-bold capitalize">{user.role === 'teacher' ? 'Giáo viên' : 'Học sinh'}</p>
             </div>
           </div>
           <button
             onClick={logout}
-            className="flex items-center gap-3 px-4 py-3 w-full text-left rounded-2xl transition-colors font-bold text-red-500 hover:bg-red-50 hover:text-red-700"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 w-full rounded-2xl transition-all font-bold text-rose-500 hover:bg-rose-50 hover:text-rose-700 hover:shadow-sm border border-transparent hover:border-rose-100"
           >
-            <LogOut className="w-5 h-5" />
-            Đăng xuất
+            <LogOut className="w-4 h-4" />
+            <span className="text-sm">Đăng xuất</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-slate-50/50">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 shadow-sm z-10">
+        <header className="md:hidden flex items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b border-violet-100 shadow-sm z-20">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold text-lg shadow-sm">
-              <BookOpen className="w-5 h-5" />
+            <div className="w-10 h-10 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-xl flex items-center justify-center text-white shadow-md">
+              <Sparkles className="w-6 h-6" />
             </div>
-            <h1 className="text-lg font-extrabold text-slate-800 font-display">Lớp 5 Thông Minh</h1>
+            <h1 className="text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-violet-600 to-fuchsia-600">Smart Friend</h1>
           </div>
-          <button onClick={logout} className="text-slate-400 hover:text-red-600 p-2"><LogOut className="w-5 h-5" /></button>
+          <button onClick={logout} className="text-slate-400 hover:text-rose-600 p-2"><LogOut className="w-6 h-6" /></button>
         </header>
 
-        <div className="flex-1 overflow-auto p-4 md:p-8 bg-slate-50 w-full relative">
-          <div className="absolute top-0 left-0 w-full h-64 bg-indigo-600/5 hidden md:block"></div>
+        <div className="flex-1 overflow-auto p-4 md:p-8 w-full relative">
+          <div className="absolute top-0 left-0 w-full h-80 bg-gradient-to-b from-violet-500/10 to-transparent hidden md:block pointer-events-none"></div>
           <div className="max-w-7xl mx-auto w-full relative z-10">
             <Outlet />
           </div>

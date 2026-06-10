@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
-import { GraduationCap, X, User, Lock, BookOpen } from 'lucide-react';
+import { Sparkles, X, User, Lock, BookOpen } from 'lucide-react';
 import { auth, db, loginWithGoogle } from '../lib/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
@@ -119,28 +119,32 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-sky-100 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-violet-400/20 blur-[120px] rounded-full pointer-events-none"></div>
+      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-fuchsia-400/20 blur-[120px] rounded-full pointer-events-none"></div>
+
       <motion.div 
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white p-8 md:p-12 rounded-3xl shadow-xl w-full max-w-md text-center border-4 border-sky-200 z-10"
+        className="bg-white/80 backdrop-blur-xl p-8 md:p-12 rounded-3xl w-full max-w-md text-center border border-white z-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
       >
-        <div className="w-24 h-24 bg-orange-400 rounded-full mx-auto flex items-center justify-center mb-6 shadow-lg rotate-3 hover:rotate-6 transition-transform">
-          <GraduationCap className="w-14 h-14 text-white" />
+        <div className="w-24 h-24 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-3xl mx-auto flex items-center justify-center mb-6 shadow-xl shadow-fuchsia-200 rotate-3 hover:rotate-6 transition-transform duration-300">
+          <Sparkles className="w-12 h-12 text-white" />
         </div>
-        <h1 className="text-4xl font-extrabold text-sky-900 mb-3 font-sans tracking-tight">Lớp 5 Thông Minh</h1>
-        <p className="text-sky-600 mb-8 font-medium text-lg">Bắt đầu hành trình học tập vui nhộn nào!</p>
+        <h1 className="text-4xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-violet-600 to-fuchsia-600 mb-3 font-sans tracking-tight">Smart Friend</h1>
+        <p className="text-slate-500 mb-8 font-medium text-lg">Khơi nguồn cảm hứng số</p>
 
         <div className="flex gap-4 w-full mb-6 relative z-10 justify-center">
           <button 
             onClick={() => setSelectedRole('student')} 
-            className={`flex-1 py-3 px-4 rounded-xl font-bold transition-colors ${selectedRole === 'student' ? "bg-indigo-600 text-white shadow-md" : "bg-sky-50 text-slate-600 border border-sky-200 hover:bg-sky-100"}`}
+            className={`flex-1 py-3 px-4 rounded-xl font-bold transition-all duration-300 ${selectedRole === 'student' ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md shadow-fuchsia-200" : "bg-slate-100/50 text-slate-500 hover:bg-slate-100"}`}
           >
             Học sinh
           </button>
           <button 
             onClick={() => setSelectedRole('teacher')} 
-            className={`flex-1 py-3 px-4 rounded-xl font-bold transition-colors ${selectedRole === 'teacher' ? "bg-orange-500 text-white shadow-md" : "bg-sky-50 text-slate-600 border border-sky-200 hover:bg-sky-100"}`}
+            className={`flex-1 py-3 px-4 rounded-xl font-bold transition-all duration-300 ${selectedRole === 'teacher' ? "bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md shadow-fuchsia-200" : "bg-slate-100/50 text-slate-500 hover:bg-slate-100"}`}
           >
             Giáo viên
           </button>
@@ -152,7 +156,7 @@ export default function Login() {
             whileTap={{ scale: 0.98 }}
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-3 bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 p-4 rounded-2xl font-bold text-xl shadow-sm transition-all"
+            className="w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 p-4 rounded-2xl font-bold text-xl shadow-sm transition-all"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6" xmlns="http://www.w3.org/2000/svg">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -164,73 +168,73 @@ export default function Login() {
           </motion.button>
           
           <div className="flex items-center gap-4 py-2">
-            <div className="flex-1 h-px bg-sky-200"></div>
-            <span className="text-sky-500 font-medium">Hoặc</span>
-            <div className="flex-1 h-px bg-sky-200"></div>
+            <div className="flex-1 h-px bg-slate-200"></div>
+            <span className="text-slate-400 font-medium">Hoặc</span>
+            <div className="flex-1 h-px bg-slate-200"></div>
           </div>
 
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => { setMode('login'); setIsModalOpen(true); }}
-            className="w-full flex items-center justify-center gap-3 bg-green-500 hover:bg-green-600 text-white p-4 rounded-2xl font-bold text-xl shadow-md transition-colors"
+            className="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-slate-900 text-white p-4 rounded-2xl font-bold text-xl shadow-md transition-colors"
           >
-            Đăng nhập bằng Tài khoản hoặc Email
+            Đăng nhập bằng Email
           </motion.button>
           
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => { setMode('register'); setIsModalOpen(true); }}
-            className="w-full flex items-center justify-center gap-3 bg-sky-500 hover:bg-sky-600 text-white p-4 rounded-2xl font-bold text-xl shadow-md transition-colors"
+            className="w-full flex items-center justify-center gap-3 bg-violet-100 hover:bg-violet-200 text-violet-700 p-4 rounded-2xl font-bold text-xl transition-colors"
           >
-            Đăng ký tài khoản
+            Tạo tài khoản mới
           </motion.button>
         </div>
       </motion.div>
 
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-sky-900/40 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
             <motion.div 
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              className="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-sky-100"
+              initial={{ opacity: 0, y: 50, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.95 }}
+              className="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-white"
             >
-              <div className="bg-sky-500 p-6 text-white text-center relative">
+              <div className="bg-gradient-to-r from-violet-500 to-fuchsia-500 p-8 text-white text-center relative">
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="absolute right-4 top-4 text-sky-100 hover:text-white bg-sky-600/50 hover:bg-sky-600 p-2 rounded-full transition-colors"
+                  className="absolute right-4 top-4 text-white/70 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-full transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
-                <div className="w-16 h-16 bg-white/20 rounded-full mx-auto flex items-center justify-center mb-3">
+                <div className="w-16 h-16 bg-white/20 rounded-2xl mx-auto flex items-center justify-center mb-4 backdrop-blur-md">
                   {mode === 'login' ? <Lock className="w-8 h-8 text-white" /> : <User className="w-8 h-8 text-white" />}
                 </div>
-                <h2 className="text-2xl font-bold">{mode === 'login' ? 'Đăng nhập vào lớp' : 'Tạo tài khoản mới'}</h2>
-                <p className="text-sky-100 mt-1">{mode === 'login' ? 'Chào mừng bạn quay trở lại!' : 'Tham gia cùng chúng mình nào!'}</p>
+                <h2 className="text-2xl font-bold">{mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản mới'}</h2>
+                <p className="text-white/80 mt-1">{mode === 'login' ? 'Chào mừng bạn quay trở lại Smart Friend!' : 'Bắt đầu hành trình mới với Smart Friend'}</p>
               </div>
               
-              <form onSubmit={handleSubmit} className="p-6 space-y-5 text-left">
+              <form onSubmit={handleSubmit} className="p-8 space-y-5 text-left">
                 {errorInfo && (
-                  <div className="bg-red-50 text-red-600 p-3 rounded-xl mb-4 font-medium text-sm text-center border border-red-200">
+                  <div className="bg-rose-50 text-rose-600 p-3 rounded-xl mb-4 font-medium text-sm text-center border border-rose-100">
                     {errorInfo}
                   </div>
                 )}
                 
                 {mode === 'register' && (
                   <div>
-                    <label className="block text-sm font-bold text-sky-900 mb-2">Họ và tên của bạn</label>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Họ và tên của bạn</label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <User className="h-5 w-5 text-sky-400" />
+                        <User className="h-5 w-5 text-violet-400" />
                       </div>
                       <input 
                         type="text" 
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full pl-11 pr-4 py-4 bg-sky-50 border-2 border-sky-100 rounded-xl focus:ring-4 focus:ring-sky-200 focus:border-sky-400 outline-none transition-all text-sky-900 font-medium"
+                        className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition-all text-slate-800 font-medium"
                         placeholder="Nguyễn Văn A"
                         required={mode === 'register'}
                       />
@@ -239,16 +243,16 @@ export default function Login() {
                 )}
                 
                 <div>
-                  <label className="block text-sm font-bold text-sky-900 mb-2">Tên đăng nhập / Email</label>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">Tên đăng nhập / Email</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <User className="h-5 w-5 text-sky-400" />
+                      <User className="h-5 w-5 text-violet-400" />
                     </div>
                     <input 
                       type="text" 
                       value={usernameOrEmail}
                       onChange={(e) => setUsernameOrEmail(e.target.value)}
-                      className="w-full pl-11 pr-4 py-4 bg-sky-50 border-2 border-sky-100 rounded-xl focus:ring-4 focus:ring-sky-200 focus:border-sky-400 outline-none transition-all text-sky-900 font-medium"
+                      className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition-all text-slate-800 font-medium"
                       placeholder="Tên đăng nhập hoặc Email..."
                       required
                     />
@@ -256,16 +260,16 @@ export default function Login() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-sky-900 mb-2">Mật khẩu</label>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">Mật khẩu</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <Lock className="h-5 w-5 text-sky-400" />
+                      <Lock className="h-5 w-5 text-violet-400" />
                     </div>
                     <input 
                       type="password" 
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-11 pr-4 py-4 bg-sky-50 border-2 border-sky-100 rounded-xl focus:ring-4 focus:ring-sky-200 focus:border-sky-400 outline-none transition-all text-sky-900 font-medium"
+                      className="w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition-all text-slate-800 font-medium"
                       placeholder="••••••••"
                       required
                       minLength={6}
@@ -276,7 +280,7 @@ export default function Login() {
                 <button 
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-xl shadow-md hover:shadow-lg transition-all text-lg mt-6 flex justify-center items-center gap-2 disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-600 hover:to-fuchsia-600 text-white font-bold py-4 rounded-xl shadow-md shadow-fuchsia-200 transition-all text-lg mt-6 flex justify-center items-center gap-2 disabled:opacity-50"
                 >
                   {loading ? 'Đang xử lý...' : (mode === 'login' ? 'Đăng nhập ngay' : 'Đăng ký')}
                 </button>
@@ -285,7 +289,7 @@ export default function Login() {
                   <button 
                     type="button"
                     onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-                    className="text-sky-600 font-bold hover:text-sky-800 transition-colors"
+                    className="text-violet-600 font-bold hover:text-violet-800 transition-colors"
                   >
                     {mode === 'login' ? 'Chưa có tài khoản? Đăng ký ngay' : 'Đã có tài khoản? Đăng nhập'}
                   </button>

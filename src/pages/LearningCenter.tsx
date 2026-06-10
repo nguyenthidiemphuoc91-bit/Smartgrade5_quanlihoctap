@@ -94,34 +94,6 @@ export default function LearningCenter() {
     closeModal();
   };
 
-  const downloadFile = async (url: string, filename: string) => {
-    try {
-      if (url.startsWith('http')) {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Network response was not ok');
-        const blob = await response.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
-      } else {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
-    } catch (error) {
-      console.error("Download failed, opening in new tab", error);
-      window.open(url, '_blank');
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -143,14 +115,17 @@ export default function LearningCenter() {
         <div className="bg-white p-6 rounded-3xl shadow-sm border border-sky-100 flex flex-col gap-4">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold text-sky-900">{selectedMat.title}</h2>
-            <div className="flex items-center gap-3">
+             <div className="flex items-center gap-3">
                {!isTeacher && selectedMat.type === 'pdf' && (
-                 <button 
-                   onClick={() => downloadFile(selectedMat.url, selectedMat.title)}
+                 <a 
+                   href={selectedMat.url}
+                   download={selectedMat.title || 'tailieu.pdf'}
+                   target="_blank"
+                   rel="noopener noreferrer"
                    className="flex items-center gap-2 bg-sky-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-sky-600 transition"
                  >
                    <Download className="w-4 h-4" /> Tải về máy
-                 </button>
+                 </a>
                )}
                <button onClick={() => setSelectedMat(null)} className="text-sky-500 hover:bg-sky-50 px-4 py-2 rounded-lg font-bold transition">Đóng</button>
             </div>

@@ -10,7 +10,7 @@ import { Question, MCQQuestion, TrueFalseQuestion, GameConfig } from '../types';
 export default function Games() {
   const { isTeacher } = useAuth();
   const [playing, setPlaying] = useState<string | null>(null);
-  const { questions, games, updateGame } = useAppData();
+  const { questions, games, updateGame, addGame, deleteGame } = useAppData();
   const [editingGame, setEditingGame] = useState<GameConfig | null>(null);
 
   const getIcon = (type: string, className: string) => {
@@ -41,6 +41,24 @@ export default function Games() {
             <h1 className="text-3xl font-extrabold text-sky-900 font-sans">Quản lý Trò chơi 🎮</h1>
             <p className="text-sky-600 font-medium">Cài đặt và quản lý các trò chơi tương tác cho học sinh.</p>
           </div>
+          <div className="flex gap-3">
+             <button
+               onClick={() => {
+                 setEditingGame({
+                   id: 'game_' + Date.now().toString(),
+                   name: 'Trò chơi mới',
+                   description: 'Mô tả trò chơi',
+                   iconType: 'space',
+                   isActive: false,
+                   playCount: 0,
+                   maxQuestions: 5
+                 });
+               }}
+               className="bg-indigo-600 text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 hover:bg-indigo-700 transition shadow-sm"
+             >
+               <Plus className="w-5 h-5" /> Tạo trò chơi
+             </button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -68,11 +86,11 @@ export default function Games() {
           })}
         </div>
 
-        {playing === 'memory' && (
+        {playing && games.find(g => g.id === playing)?.iconType === 'memory' && (
            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
               <div className="bg-sky-50 w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
                  <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-2xl font-bold text-sky-900">Bản xem trước: Ghép hình Trí nhớ</h2>
+                    <h2 className="text-2xl font-bold text-sky-900">Bản xem trước: {games.find(g => g.id === playing)?.name}</h2>
                     <button onClick={() => setPlaying(null)} className="text-gray-500 hover:text-red-500 font-bold bg-white px-4 py-2 rounded-xl shadow-sm">Đóng X</button>
                  </div>
                  <MemoryGame onBack={() => setPlaying(null)} />
@@ -80,11 +98,11 @@ export default function Games() {
            </div>
         )}
 
-        {playing === 'math' && (
+        {playing && games.find(g => g.id === playing)?.iconType === 'math' && (
            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
               <div className="bg-orange-50 w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
                  <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-2xl font-bold text-orange-900">Bản xem trước: Toán học Vui nhộn</h2>
+                    <h2 className="text-2xl font-bold text-orange-900">Bản xem trước: {games.find(g => g.id === playing)?.name}</h2>
                     <button onClick={() => setPlaying(null)} className="text-gray-500 hover:text-red-500 font-bold bg-white px-4 py-2 rounded-xl shadow-sm">Đóng X</button>
                  </div>
                  <MathGame onBack={() => setPlaying(null)} />
@@ -92,14 +110,14 @@ export default function Games() {
            </div>
         )}
 
-        {(playing === 'space' || playing === 'ocean') && (
+        {playing && (games.find(g => g.id === playing)?.iconType === 'space' || games.find(g => g.id === playing)?.iconType === 'ocean') && (
            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
               <div className="bg-sky-50 w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
                  <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-sky-900">Bản xem trước: {games.find(g => g.id === playing)?.name}</h2>
                     <button onClick={() => setPlaying(null)} className="text-gray-500 hover:text-red-500 font-bold bg-white px-4 py-2 rounded-xl shadow-sm">Đóng X</button>
                  </div>
-                 <QuestionsGame type={playing as 'space'|'ocean'} questions={questions} gameConfig={games.find(g => g.id === playing)} onBack={() => setPlaying(null)} />
+                 <QuestionsGame type={games.find(g => g.id === playing)?.iconType as 'space'|'ocean'} questions={questions} gameConfig={games.find(g => g.id === playing)} onBack={() => setPlaying(null)} />
               </div>
            </div>
         )}
@@ -107,8 +125,22 @@ export default function Games() {
         {editingGame && (
           <SettingsModal 
             game={editingGame} 
+            questions={questions}
             onClose={() => setEditingGame(null)} 
-            onSave={(updatedGame) => { updateGame(updatedGame); setEditingGame(null); }} 
+            onSave={async (updatedGame) => { 
+              if (games.some(g => g.id === updatedGame.id)) {
+                await updateGame(updatedGame);
+              } else {
+                await addGame(updatedGame);
+              }
+              setEditingGame(null); 
+            }} 
+            onDelete={async (gameId) => {
+              if (window.confirm('Bạn có chắc chắn muốn xóa trò chơi này?')) {
+                await deleteGame(gameId);
+                setEditingGame(null);
+              }
+            }}
           />
         )}
       </div>
@@ -116,16 +148,18 @@ export default function Games() {
   }
 
   // Student view
-  if (playing === 'memory') {
+  const activeGame = games.find(g => g.id === playing);
+
+  if (activeGame?.iconType === 'memory') {
     return <MemoryGame onBack={() => setPlaying(null)} />;
   }
   
-  if (playing === 'math') {
+  if (activeGame?.iconType === 'math') {
     return <MathGame onBack={() => setPlaying(null)} />;
   }
 
-  if (playing === 'space' || playing === 'ocean') {
-    return <QuestionsGame type={playing as 'space'|'ocean'} questions={questions} gameConfig={games.find(g => g.id === playing)} onBack={() => setPlaying(null)} />;
+  if (activeGame?.iconType === 'space' || activeGame?.iconType === 'ocean') {
+    return <QuestionsGame type={activeGame.iconType as 'space'|'ocean'} questions={questions} gameConfig={activeGame} onBack={() => setPlaying(null)} />;
   }
 
   return (
@@ -403,13 +437,20 @@ function QuestionsGame({ type, questions, gameConfig, onBack }: { type: 'space' 
    }, [type, questions, maxQuestions]);
 
    const initializeGame = () => {
-      // Filter questions by type
-      const eligible = questions.filter(q => 
+      let eligible = questions.filter(q => 
          (isSpace && q.type === 'mcq') || (!isSpace && q.type === 'true_false')
       );
       
-      // Select random 5 questions
-      const selected = eligible.sort(() => Math.random() - 0.5).slice(0, maxQuestions);
+      let selected: Question[] = [];
+      
+      if (gameConfig && gameConfig.questionIds && gameConfig.questionIds.length > 0) {
+         // Use selected questions and respect the gameConfig.questionIds
+         selected = eligible.filter(q => gameConfig.questionIds!.includes(q.id));
+      } else {
+         // Select random questions
+         selected = eligible.sort(() => Math.random() - 0.5).slice(0, maxQuestions);
+      }
+
       setGameQuestions(selected);
       setCurrentIndex(0);
       setScore(0);
@@ -537,11 +578,13 @@ function QuestionsGame({ type, questions, gameConfig, onBack }: { type: 'space' 
    )
 }
 
-function SettingsModal({ game, onClose, onSave }: { game: GameConfig; onClose: () => void; onSave: (g: GameConfig) => void }) {
+function SettingsModal({ game, questions, onClose, onSave, onDelete }: { game: GameConfig; questions: Question[]; onClose: () => void; onSave: (g: GameConfig) => void; onDelete: (id: string) => void }) {
   const [name, setName] = useState(game.name);
   const [description, setDescription] = useState(game.description);
   const [isActive, setIsActive] = useState(game.isActive);
+  const [iconType, setIconType] = useState(game.iconType);
   const [maxQuestions, setMaxQuestions] = useState(game.maxQuestions || 5);
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>(game.questionIds || []);
 
   const handleSave = () => {
     onSave({
@@ -549,15 +592,41 @@ function SettingsModal({ game, onClose, onSave }: { game: GameConfig; onClose: (
       name,
       description,
       isActive,
-      maxQuestions: (game.iconType === 'space' || game.iconType === 'ocean') ? maxQuestions : undefined
+      iconType,
+      maxQuestions: (iconType === 'space' || iconType === 'ocean') ? maxQuestions : undefined,
+      questionIds: (iconType === 'space' || iconType === 'ocean') ? selectedQuestionIds : undefined
     });
   };
 
+  const toggleQuestion = (id: string) => {
+    setSelectedQuestionIds(prev => prev.includes(id) ? prev.filter(qId => qId !== id) : [...prev, id]);
+  };
+
+  const filteredQuestions = questions.filter(q => 
+    (iconType === 'space' && q.type === 'mcq') || (iconType === 'ocean' && q.type === 'true_false')
+  );
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-xl">
+      <div className="bg-white w-full max-w-2xl rounded-3xl p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-sky-900 mb-6 border-b border-gray-100 pb-4">Cài đặt: {game.name}</h2>
         <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-sky-900 mb-2">Loại trò chơi</label>
+            <select 
+               value={iconType} 
+               onChange={e => {
+                 setIconType(e.target.value as any);
+                 setSelectedQuestionIds([]); // reset when type changes
+               }}
+               className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none font-medium"
+            >
+               <option value="memory">Ghép hình Trí nhớ</option>
+               <option value="math">Toán học Vui nhộn</option>
+               <option value="space">Trắc nghiệm Không gian</option>
+               <option value="ocean">Đúng/Sai Đại dương</option>
+            </select>
+          </div>
           <div>
             <label className="block text-sm font-bold text-sky-900 mb-2">Tên trò chơi</label>
             <input 
@@ -587,23 +656,56 @@ function SettingsModal({ game, onClose, onSave }: { game: GameConfig; onClose: (
                <span className="font-bold text-sky-900">Cho phép học sinh chơi</span>
              </label>
           </div>
-          {(game.iconType === 'space' || game.iconType === 'ocean') && (
-            <div>
-              <label className="block text-sm font-bold text-sky-900 mb-2">Số lượng câu hỏi mỗi lượt</label>
-              <input 
-                type="number" 
-                min={1} 
-                max={20}
-                value={maxQuestions} 
-                onChange={e => setMaxQuestions(parseInt(e.target.value) || 5)} 
-                className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
-              />
-            </div>
+          {(iconType === 'space' || iconType === 'ocean') && (
+            <>
+              <div>
+                <label className="block text-sm font-bold text-sky-900 mb-2">Số lượng câu hỏi mỗi lượt chơi</label>
+                <input 
+                  type="number" 
+                  min={1} 
+                  max={20}
+                  value={maxQuestions} 
+                  onChange={e => setMaxQuestions(parseInt(e.target.value) || 5)} 
+                  className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between items-end mb-2 mt-4">
+                  <label className="block text-sm font-bold text-sky-900">Chọn câu hỏi cho trò chơi ({selectedQuestionIds.length} đã chọn)</label>
+                  <a href="/questions" target="_blank" className="text-sm font-bold text-indigo-600 hover:text-indigo-800">Quản lý Ngân hàng câu hỏi →</a>
+                </div>
+                <div className="border border-sky-100 rounded-xl max-h-60 overflow-y-auto p-4 space-y-2 bg-sky-50/50">
+                  {filteredQuestions.length === 0 ? (
+                    <div className="text-center text-gray-500 py-4 text-sm font-medium">Chưa có câu hỏi phù hợp. Hãy thêm trong Ngân hàng câu hỏi.</div>
+                  ) : (
+                    filteredQuestions.map(q => (
+                      <label key={q.id} className="flex items-start gap-3 p-3 bg-white rounded-lg border border-sky-100 cursor-pointer hover:border-indigo-300 transition">
+                        <input 
+                          type="checkbox"
+                          checked={selectedQuestionIds.includes(q.id)}
+                          onChange={() => toggleQuestion(q.id)}
+                          className="w-4 h-4 mt-1 text-indigo-600 rounded focus:ring-indigo-500"
+                        />
+                        <div className="flex-1 min-w-0 flex flex-col">
+                           <span className="text-gray-800 text-sm font-semibold truncate block w-full">{q.content}</span>
+                           <span className="text-xs text-gray-400">Độ khó: {q.difficulty}</span>
+                        </div>
+                      </label>
+                    ))
+                  )}
+                </div>
+                <p className="text-xs text-sky-600 mt-2 font-medium">Nếu không chọn câu hỏi nào, hệ thống sẽ lấy ngẫu nhiên các câu hỏi cùng loại (Trắc nghiệm/Đúng Sai).</p>
+              </div>
+            </>
           )}
         </div>
-        <div className="mt-8 flex justify-end gap-3">
-          <button onClick={onClose} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition">Hủy</button>
-          <button onClick={handleSave} className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-sm">Lưu cài đặt</button>
+        <div className="mt-8 flex justify-between gap-3 pt-4 border-t border-gray-100">
+          <button onClick={() => onDelete(game.id)} className="px-5 py-3 rounded-xl text-red-500 hover:bg-red-50 font-bold transition">Xóa trò chơi</button>
+          <div className="flex gap-3">
+            <button onClick={onClose} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition">Hủy</button>
+            <button onClick={handleSave} className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-sm">Lưu</button>
+          </div>
         </div>
       </div>
     </div>

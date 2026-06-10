@@ -85,6 +85,13 @@ export interface Assignment {
   questions?: string[]; // Array of question IDs
   image?: string;
   audio?: string;
+  completedBy?: string[]; // Array of student IDs who completed
+  submissions?: Record<string, {
+    uploadedFiles: {name: string, url: string}[];
+    submittedAt: string;
+    feedback?: string;
+    score?: number;
+  }>;
 }
 
 export interface Test {
@@ -97,6 +104,14 @@ export interface Test {
   fileName?: string;
   image?: string;
   audio?: string;
+  completedBy?: string[]; // Array of student IDs who completed
+  submissions?: Record<string, {
+    uploadedFiles?: {name: string, url: string}[];
+    answers?: Record<string, any>;
+    submittedAt: string;
+    feedback?: string;
+    score?: number;
+  }>;
 }
 
 export interface Reward {
@@ -115,6 +130,7 @@ export interface GameConfig {
   isActive: boolean;
   playCount: number;
   maxQuestions?: number;
+  questionIds?: string[];
 }
 
 export interface LearningMaterial {
