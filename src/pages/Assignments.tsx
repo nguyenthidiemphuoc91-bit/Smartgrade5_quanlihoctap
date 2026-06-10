@@ -23,43 +23,8 @@ export default function Assignments() {
   const [image, setImage] = useState<string>('');
   const [audio, setAudio] = useState<string>('');
   
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [pdfUrl, setPdfUrl] = useState<string>('');
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.type === 'application/pdf') {
-        setSelectedFile(file);
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          setPdfUrl(evt.target?.result as string);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        alert('Vui lòng chọn file PDF');
-        setSelectedFile(null);
-        setPdfUrl('');
-      }
-    }
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => setImage(evt.target?.result as string);
-    reader.readAsDataURL(file);
-  };
-
-  const handleAudioUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => setAudio(evt.target?.result as string);
-    reader.readAsDataURL(file);
-  };
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [driveUrl, setDriveUrl] = useState('');
 
   const openCreate = () => {
     setEditingAssignment(null);
@@ -69,12 +34,10 @@ export default function Assignments() {
     setNewTotalScore(100);
     setNewQuestionCount(0);
     setTargetStudentId('all');
-    setSelectedFile(null);
-    setPdfUrl('');
+    setYoutubeUrl('');
+    setDriveUrl('');
     setSelectedQuestions([]);
     setShowQuestionBank(false);
-    setImage('');
-    setAudio('');
     setIsModalOpen(true);
   };
 
@@ -88,12 +51,10 @@ export default function Assignments() {
     setNewTotalScore(assignment.totalScore);
     setNewQuestionCount(assignment.questionCount || 0);
     setTargetStudentId(assignment.studentId || 'all');
-    setSelectedFile(null);
-    setPdfUrl(assignment.pdfUrl || '');
+    setYoutubeUrl(assignment.youtubeUrl || '');
+    setDriveUrl(assignment.driveUrl || '');
     setSelectedQuestions(assignment.questions || []);
     setShowQuestionBank(false);
-    setImage(assignment.image || '');
-    setAudio(assignment.audio || '');
     setIsModalOpen(true);
   };
 
@@ -117,10 +78,9 @@ export default function Assignments() {
         totalScore: newTotalScore,
         questionCount: selectedQuestions.length > 0 ? selectedQuestions.length : newQuestionCount,
         studentId: targetStudentId,
-        pdfUrl: pdfUrl,
+        youtubeUrl: youtubeUrl,
+        driveUrl: driveUrl,
         questions: selectedQuestions,
-        image,
-        audio,
       });
     } else {
       addAssignment({
@@ -132,10 +92,9 @@ export default function Assignments() {
         status: 'Assigned',
         questionCount: selectedQuestions.length > 0 ? selectedQuestions.length : newQuestionCount,
         studentId: targetStudentId,
-        pdfUrl: pdfUrl,
+        youtubeUrl: youtubeUrl,
+        driveUrl: driveUrl,
         questions: selectedQuestions,
-        image,
-        audio,
       });
     }
 
@@ -368,58 +327,25 @@ export default function Assignments() {
               </div>
 
               <div className="pt-2">
-                <label className="block text-sm font-bold text-slate-700 mb-2">File đính kèm (PDF - tùy chọn)</label>
+                <label className="block text-sm font-bold text-slate-700 mb-2">Link Video YouTube (Tùy chọn)</label>
                 <input 
-                  type="file" 
-                  accept=".pdf" 
-                  ref={fileInputRef} 
-                  onChange={handleFileChange} 
-                  className="hidden" 
+                  type="text" 
+                  value={youtubeUrl} 
+                  onChange={e => setYoutubeUrl(e.target.value)} 
+                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all font-medium"
+                  placeholder="Ví dụ: https://www.youtube.com/watch?v=..."
                 />
-                <div 
-                  onClick={() => fileInputRef.current?.click()} 
-                  className="border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center cursor-pointer hover:bg-slate-50 hover:border-slate-300 transition-colors"
-                >
-                   <Upload className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-                   <div className="font-bold text-slate-600">{selectedFile ? selectedFile.name : 'Nhấn để chọn file PDF'}</div>
-                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 pt-2">
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Hình ảnh (Tùy chọn)</label>
-                  <input 
-                    type="file" 
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="w-full file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 text-sm text-slate-600 cursor-pointer"
-                  />
-                  {image && (
-                    <div className="mt-3 relative inline-block">
-                      <img src={image} alt="Preview" className="h-24 rounded-xl shadow-sm border border-slate-200 object-cover" />
-                      <button onClick={() => setImage('')} className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1.5 hover:bg-red-200 transition-colors shadow-sm">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Âm thanh (Tùy chọn)</label>
-                  <input 
-                    type="file" 
-                    accept="audio/*"
-                    onChange={handleAudioUpload}
-                    className="w-full file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 text-sm text-slate-600 cursor-pointer"
-                  />
-                  {audio && (
-                    <div className="mt-3 relative inline-block w-full">
-                      <audio controls src={audio} className="w-full h-10" />
-                      <button onClick={() => setAudio('')} className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1.5 hover:bg-red-200 transition-colors shadow-sm z-10">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
+              <div className="pt-2">
+                <label className="block text-sm font-bold text-slate-700 mb-2">Link Tài liệu Google Drive (Tùy chọn)</label>
+                <input 
+                  type="text" 
+                  value={driveUrl} 
+                  onChange={e => setDriveUrl(e.target.value)} 
+                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all font-medium"
+                  placeholder="Link Google Drive tài liệu..."
+                />
               </div>
 
             </div>

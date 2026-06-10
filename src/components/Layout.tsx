@@ -37,7 +37,7 @@ export function Layout() {
   ];
 
   return (
-    <div className="flex h-screen bg-slate-50 font-sans">
+    <div className="flex h-screen bg-slate-50 font-sans pb-16 md:pb-0">
       {/* Sidebar - Modernized with gradients */}
       <aside className="w-64 bg-white/80 backdrop-blur-xl border-r border-indigo-100 flex flex-col shadow-[4px_0_24px_rgba(79,70,229,0.05)] hidden md:flex">
         <div className="p-5 flex items-center justify-center gap-3">
@@ -107,6 +107,30 @@ export function Layout() {
           <div className="max-w-7xl mx-auto w-full relative z-10">
             <Outlet />
           </div>
+        </div>
+
+        {/* Mobile Bottom Navigation */}
+        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50 flex justify-around p-2 pb-2 shadow-[0_-4px_24px_rgba(0,0,0,0.05)]">
+          {navItems.filter(item => {
+            if (item.teacherOnly && !isTeacher) return false;
+            if (item.studentOnly && isTeacher) return false;
+            return true;
+          }).slice(0, 5).map((item) => {
+            const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
+            return (
+              <Link
+                key={item.name}
+                to={item.path}
+                className={cn(
+                  "flex flex-col items-center gap-1 p-2 min-w-[64px] rounded-xl transition-all",
+                  isActive ? "text-violet-600" : "text-slate-400 hover:bg-slate-50"
+                )}
+              >
+                <item.icon className={cn("w-5 h-5", isActive && "text-violet-600 drop-shadow-md")} />
+                <span className="text-[10px] font-bold line-clamp-1">{item.name}</span>
+              </Link>
+            );
+          })}
         </div>
       </main>
     </div>

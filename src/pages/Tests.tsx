@@ -5,8 +5,6 @@ import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { Clock, PlayCircle, Plus, Edit, Trash2, X, Upload, Download, Loader2 } from 'lucide-react';
 import { Test, Question } from '../types';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '../lib/firebase';
 
 export default function Tests() {
   const { tests, addTest, updateTest, deleteTest, questions } = useAppData();
@@ -19,15 +17,10 @@ export default function Tests() {
   const [instructions, setInstructions] = useState('');
   const [timeLimitMinutes, setTimeLimitMinutes] = useState(15);
   const [selectedQuestions, setSelectedQuestions] = useState<string[]>([]);
-  const [fileUrl, setFileUrl] = useState<string>('');
-  const [fileName, setFileName] = useState<string>('');
-  const [image, setImage] = useState<string>('');
-  const [audio, setAudio] = useState<string>('');
-  const [isUploading, setIsUploading] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState<string>('');
+  const [driveUrl, setDriveUrl] = useState<string>('');
 
-  const [mode, setMode] = useState<'bank' | 'upload'>('bank');
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<'bank' | 'link'>('bank');
 
   const openCreate = () => {
     setEditingTest(null);
@@ -35,10 +28,8 @@ export default function Tests() {
     setInstructions('');
     setTimeLimitMinutes(15);
     setSelectedQuestions([]);
-    setFileUrl('');
-    setFileName('');
-    setImage('');
-    setAudio('');
+    setYoutubeUrl('');
+    setDriveUrl('');
     setMode('bank');
     setIsModalOpen(true);
   };
@@ -49,73 +40,15 @@ export default function Tests() {
     setInstructions(test.instructions);
     setTimeLimitMinutes(test.timeLimitMinutes);
     setSelectedQuestions(test.questions);
-    setFileUrl(test.fileUrl || '');
-    setFileName(test.fileName || '');
-    setImage(test.image || '');
-    setAudio(test.audio || '');
-    setMode(test.fileUrl ? 'upload' : 'bank');
+    setYoutubeUrl(test.youtubeUrl || '');
+    setDriveUrl(test.driveUrl || '');
+    setMode(test.driveUrl || test.youtubeUrl ? 'link' : 'bank');
     setIsModalOpen(true);
   };
 
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingTest(null);
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setIsUploading(true);
-      try {
-        const fileRef = ref(storage, `tests/${Date.now()}_${file.name}`);
-        await uploadBytes(fileRef, file);
-        const url = await getDownloadURL(fileRef);
-        setFileUrl(url);
-        setFileName(file.name);
-      } catch (error) {
-        console.error("Lỗi upload file:", error);
-        alert("Có lỗi khi tải file lên.");
-      } finally {
-        setIsUploading(false);
-      }
-    }
-  };
-
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingImage(true);
-    try {
-      const fileRef = ref(storage, `tests/images/${Date.now()}_${file.name}`);
-      await uploadBytes(fileRef, file);
-      const url = await getDownloadURL(fileRef);
-      setImage(url);
-    } catch (error) {
-      console.error("Lỗi upload ảnh:", error);
-      alert("Có lỗi khi tải ảnh lên.");
-    } finally {
-      setIsUploadingImage(false);
-    }
-  };
-
-  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingAudio(true);
-    try {
-      const fileRef = ref(storage, `tests/audio/${Date.now()}_${file.name}`);
-      await uploadBytes(fileRef, file);
-      const url = await getDownloadURL(fileRef);
-      setAudio(url);
-    } catch (error) {
-      console.error("Lỗi upload âm thanh:", error);
-      alert("Có lỗi khi tải âm thanh lên.");
-    } finally {
-      setIsUploadingAudio(false);
-    }
   };
 
   const handleSave = () => {
@@ -128,10 +61,8 @@ export default function Tests() {
         instructions,
         timeLimitMinutes,
         questions: mode === 'bank' ? selectedQuestions : [],
-        fileUrl: mode === 'upload' ? fileUrl : undefined,
-        fileName: mode === 'upload' ? fileName : undefined,
-        image,
-        audio,
+        youtubeUrl: mode === 'link' ? youtubeUrl : undefined,
+        driveUrl: mode === 'link' ? driveUrl : undefined,
       });
     } else {
       addTest({
@@ -140,10 +71,8 @@ export default function Tests() {
         instructions,
         timeLimitMinutes,
         questions: mode === 'bank' ? selectedQuestions : [],
-        fileUrl: mode === 'upload' ? fileUrl : undefined,
-        fileName: mode === 'upload' ? fileName : undefined,
-        image,
-        audio,
+        youtubeUrl: mode === 'link' ? youtubeUrl : undefined,
+        driveUrl: mode === 'link' ? driveUrl : undefined,
       });
     }
     closeModal();
@@ -250,7 +179,7 @@ export default function Tests() {
               <div className="space-y-4 border-l border-gray-100 md:pl-8">
                 <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
                   <button onClick={() => setMode('bank')} className={`flex-1 py-2 font-bold rounded-lg transition ${mode === 'bank' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>Từ ngân hàng CH</button>
-                  <button onClick={() => setMode('upload')} className={`flex-1 py-2 font-bold rounded-lg transition ${mode === 'upload' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>Tải file lên</button>
+                  <button onClick={() => setMode('link')} className={`flex-1 py-2 font-bold rounded-lg transition ${mode === 'link' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>Dùng Link</button>
                 </div>
 
                 {mode === 'bank' && (
@@ -268,69 +197,38 @@ export default function Tests() {
                   </div>
                 )}
 
-                {mode === 'upload' && (
-                  <div>
-                    <label className="block text-sm font-bold text-sky-900 mb-2">Đính kèm file (PDF, XLSX, DOCX)</label>
-                    <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" ref={fileInputRef} onChange={handleFileChange} className="hidden" disabled={isUploading} />
-                    <div onClick={() => !isUploading && fileInputRef.current?.click()} className={`border-2 border-dashed ${isUploading ? 'border-gray-200 bg-gray-50 opacity-70 cursor-not-allowed' : 'border-sky-200 hover:bg-sky-50 cursor-pointer'} rounded-xl p-8 text-center transition`}>
-                       {isUploading ? (
-                         <Loader2 className="w-10 h-10 text-sky-400 mx-auto mb-3 animate-spin" />
-                       ) : (
-                         <Upload className="w-10 h-10 text-sky-400 mx-auto mb-3" />
-                       )}
-                       <div className="font-bold text-sky-700">{isUploading ? 'Đang tải lên...' : (fileName || 'Nhấn để chọn file')}</div>
-                       <div className="text-sm text-sky-500 mt-1">Hỗ trợ các định dạng PDF, Excel, Word</div>
+                {mode === 'link' && (
+                  <div className="space-y-4 pt-4">
+                    <div>
+                      <label className="block text-sm font-bold text-sky-900 mb-2">Link Video YouTube (Tùy chọn)</label>
+                      <input 
+                        type="text" 
+                        value={youtubeUrl} 
+                        onChange={e => setYoutubeUrl(e.target.value)} 
+                        className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                        placeholder="Ví dụ: https://www.youtube.com/watch?v=..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-sky-900 mb-2">Link Tài liệu Google Drive (Tùy chọn)</label>
+                      <input 
+                        type="text" 
+                        value={driveUrl} 
+                        onChange={e => setDriveUrl(e.target.value)} 
+                        className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                        placeholder="Link Google Drive tài liệu..."
+                      />
                     </div>
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-4 mt-4">
-                  <div>
-                    <label className="block text-sm font-bold text-sky-900 mb-2">Hình ảnh (Tùy chọn)</label>
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      disabled={isUploadingImage}
-                      className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 text-sm text-sky-900 disabled:opacity-50"
-                    />
-                    {isUploadingImage && <p className="text-xs text-sky-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin"/> Đang tải lên...</p>}
-                    {image && !isUploadingImage && (
-                      <div className="mt-2 relative inline-block">
-                        <img src={image} alt="Preview" className="h-20 rounded-xl shadow-sm border border-sky-100" />
-                        <button onClick={() => setImage('')} className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 hover:bg-red-200">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-bold text-sky-900 mb-2">Âm thanh (Tùy chọn)</label>
-                    <input 
-                      type="file" 
-                      accept="audio/*"
-                      onChange={handleAudioUpload}
-                      disabled={isUploadingAudio}
-                      className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 text-sm text-sky-900 disabled:opacity-50"
-                    />
-                    {isUploadingAudio && <p className="text-xs text-indigo-600 mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin"/> Đang tải lên...</p>}
-                    {audio && !isUploadingAudio && (
-                      <div className="mt-2 relative inline-block">
-                        <audio controls src={audio} className="h-8 max-w-[200px]" />
-                        <button onClick={() => setAudio('')} className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 hover:bg-red-200">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
 
               </div>
             </div>
 
             <div className="mt-8 pt-6 border-t border-gray-100 flex justify-end gap-3">
               <button onClick={closeModal} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition">Hủy</button>
-              <button onClick={handleSave} disabled={!title || isUploading || isUploadingImage || isUploadingAudio} className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-sm disabled:opacity-50">Lưu bài kiểm tra</button>
+              <button onClick={handleSave} disabled={!title} className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-sm disabled:opacity-50">Lưu bài kiểm tra</button>
             </div>
           </div>
         </div>

@@ -41,6 +41,8 @@ export interface BaseQuestion {
   pdfUrl?: string;
   docUrl?: string;
   excelUrl?: string;
+  youtubeUrl?: string;
+  driveUrl?: string;
   points: number;
 }
 
@@ -81,6 +83,8 @@ export interface Assignment {
   status: 'Assigned' | 'Submitted' | 'Late' | 'Completed';
   studentId?: string; // If assigned to specific student, otherwise broadcast
   pdfUrl?: string;
+  youtubeUrl?: string;
+  driveUrl?: string;
   questionCount?: number;
   questions?: string[]; // Array of question IDs
   image?: string;
@@ -88,6 +92,7 @@ export interface Assignment {
   completedBy?: string[]; // Array of student IDs who completed
   submissions?: Record<string, {
     uploadedFiles: {name: string, url: string}[];
+    submittedUrl?: string;
     submittedAt: string;
     feedback?: string;
     score?: number;
@@ -101,12 +106,15 @@ export interface Test {
   timeLimitMinutes: number;
   questions: string[]; // Question IDs
   fileUrl?: string;
+  youtubeUrl?: string;
+  driveUrl?: string;
   fileName?: string;
   image?: string;
   audio?: string;
   completedBy?: string[]; // Array of student IDs who completed
   submissions?: Record<string, {
     uploadedFiles?: {name: string, url: string}[];
+    submittedUrl?: string;
     answers?: Record<string, any>;
     submittedAt: string;
     feedback?: string;
@@ -137,9 +145,11 @@ export interface LearningMaterial {
   id: string;
   title: string;
   description: string;
-  type: 'video' | 'pdf';
+  type: 'video' | 'pdf' | 'lesson';
   url: string;
   thumbnail: string;
+  youtubeUrl?: string;
+  driveUrl?: string;
 }
 
 export interface AppState {

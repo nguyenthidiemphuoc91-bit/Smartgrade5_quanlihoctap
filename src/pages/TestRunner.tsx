@@ -22,24 +22,9 @@ export default function TestRunner() {
   const [score, setScore] = useState(0);
   const { width, height } = useWindowSize();
 
-  const [uploadedFiles, setUploadedFiles] = useState<{name: string, url: string}[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [submittedUrl, setSubmittedUrl] = useState<string>('');
 
   if (!test) return <div>Không tìm thấy bài kiểm tra</div>;
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setUploadedFiles(prev => [...prev, { name: file.name, url }]);
-    }
-    if (e.target) e.target.value = '';
-  };
-
-  const handleRemoveFile = (index: number) => {
-    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
-  };
 
   const currentQ = testQuestions[currentQIndex];
 
@@ -81,7 +66,8 @@ export default function TestRunner() {
       currentSubmissions[user.id] = {
          answers,
          score: totalScore,
-         uploadedFiles,
+         uploadedFiles: [],
+         submittedUrl: submittedUrl,
          submittedAt: new Date().toISOString()
       };
       
@@ -107,7 +93,8 @@ export default function TestRunner() {
 
   const maxScore = testQuestions.reduce((sum, q) => sum + q.points, 0);
   const isPerfect = score === maxScore && maxScore > 0;
-  const progress = test.fileUrl ? 100 : ((currentQIndex + 1) / testQuestions.length) * 100;
+  const hasExternalLink = !!(test.youtubeUrl || test.driveUrl);
+  const progress = hasExternalLink ? 100 : ((currentQIndex + 1) / testQuestions.length) * 100;
 
   if (showResult) {
     return (
@@ -128,8 +115,8 @@ export default function TestRunner() {
             </div>
           )}
           <h1 className="text-4xl font-extrabold text-sky-900 mb-4">{isPerfect ? 'Điểm Tuyệt Đối!' : 'Hoàn thành bài!'}</h1>
-          {!test.fileUrl && <p className="text-2xl font-bold text-sky-600 mb-8">Điểm của bạn: {score} / {maxScore}</p>}
-          {test.fileUrl && <p className="text-2xl font-bold text-sky-600 mb-8">Đã nộp bài thành công!</p>}
+          {!hasExternalLink && <p className="text-2xl font-bold text-sky-600 mb-8">Điểm của bạn: {score} / {maxScore}</p>}
+          {hasExternalLink && <p className="text-2xl font-bold text-sky-600 mb-8">Đã nộp bài thành công!</p>}
           <button 
             onClick={() => navigate('/tests')}
             className="w-full py-4 bg-sky-500 hover:bg-sky-600 text-white rounded-2xl font-bold text-xl transition-colors shadow-md"
@@ -151,7 +138,7 @@ export default function TestRunner() {
     return labels[type] || type.replace('_', ' ');
   };
 
-  if (test.fileUrl) {
+  if (hasExternalLink) {
     return (
       <div className="flex flex-col h-[calc(100vh-8rem)] bg-white rounded-3xl shadow-lg border border-sky-100 overflow-hidden">
         {/* Header */}
@@ -163,78 +150,57 @@ export default function TestRunner() {
         </div>
 
         <div className="flex flex-1 overflow-hidden flex-col">
-          {(test.image || test.audio || test.fileUrl) && (
+          {(test.youtubeUrl || test.driveUrl) && (
              <div className="p-4 bg-white border-b border-sky-100 flex flex-wrap gap-4 justify-center items-center">
-                {test.image && <img src={test.image} alt="Tài liệu kiểm tra" className="h-32 object-contain rounded-xl border border-sky-100 shadow-sm" />}
-                {test.audio && <audio controls src={test.audio} className="w-64 max-w-sm" />}
-                {test.fileUrl && (
+                {test.driveUrl && (
                   <a 
-                    href={test.fileUrl}
-                    download={test.fileName || "Tailieu.pdf"}
+                    href={test.driveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="bg-sky-50 text-sky-700 font-bold px-4 py-2 rounded-xl border border-sky-200 hover:bg-sky-100 transition inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <Download className="w-4 h-4" /> Tải tài liệu đính kèm
+                    <Download className="w-4 h-4" /> Xem tài liệu đính kèm (Google Drive)
                   </a>
                 )}
              </div>
           )}
-          <div className="w-full h-full bg-gray-50 flex items-center justify-center p-4">
-            <iframe src={test.fileUrl} className="w-full h-full rounded-xl border border-gray-200 bg-white" title={test.title} />
-          </div>
+          {test.youtubeUrl && (
+             <div className="w-full h-full bg-gray-50 flex items-center justify-center p-4">
+               <iframe 
+                 src={test.youtubeUrl.replace('watch?v=', 'embed/')} 
+                 className="w-full h-full max-w-4xl max-h-[80vh] rounded-xl border border-gray-200 bg-white" 
+                 title={test.title} 
+                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                 allowFullScreen
+               />
+             </div>
+          )}
+          {!test.youtubeUrl && test.driveUrl && (
+             <div className="w-full h-full bg-gray-50 flex items-center justify-center p-4 text-gray-500 font-medium">
+               Vui lòng nhấn nút "Xem tài liệu" ở trên để đọc nội dung.
+             </div>
+          )}
         </div>
 
         {/* Footer Navigation */}
         <div className="bg-white p-4 border-t border-sky-100 flex flex-col gap-4">
-          <div className="flex gap-4">
-             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx" />
-             <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
-             
-             <button 
-               onClick={() => fileInputRef.current?.click()}
-               className="flex-1 border-2 border-dashed border-sky-200 hover:border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-700 p-4 rounded-xl transition flex items-center justify-center gap-2"
-             >
-               <Upload className="w-5 h-5 text-sky-400" />
-               <span className="font-bold text-sm">Tải file lên</span>
-             </button>
-             
-             <button 
-               onClick={() => cameraInputRef.current?.click()}
-               className="flex-1 border-2 border-dashed border-emerald-200 hover:border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 p-4 rounded-xl transition flex items-center justify-center gap-2"
-             >
-               <Camera className="w-5 h-5 text-emerald-400" />
-               <span className="font-bold text-sm">Chụp ảnh</span>
-             </button>
+          <div className="flex gap-4 items-center">
+             <label className="text-sm font-bold text-sky-900 whitespace-nowrap">Link nộp bài:</label>
+             <input 
+               type="text" 
+               value={submittedUrl} 
+               onChange={e => setSubmittedUrl(e.target.value)} 
+               className="flex-1 px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-sky-500 outline-none"
+               placeholder="Dán link (Drive/Youtube) bài làm của bạn..."
+             />
           </div>
 
-          {uploadedFiles.length > 0 && (
-             <div className="space-y-2">
-               <h4 className="font-bold text-sky-900 border-b border-sky-100 pb-1 text-sm">Tệp đã tải lên</h4>
-               <ul className="space-y-2">
-                 {uploadedFiles.map((f, i) => (
-                   <li key={i} className="flex items-center justify-between p-2 bg-slate-50 border border-sky-100 rounded-lg">
-                     <div className="flex items-center gap-2 overflow-hidden">
-                       {f.name.match(/\.(jpg|jpeg|png|gif)$/i) ? (
-                          <img src={f.url} alt="thumbnail" className="w-6 h-6 object-cover rounded" />
-                       ) : (
-                          <FileText className="w-4 h-4 text-sky-500" />
-                       )}
-                       <span className="font-medium text-sky-800 text-xs truncate" title={f.name}>{f.name}</span>
-                     </div>
-                     <button onClick={() => handleRemoveFile(i)} className="p-1 text-red-500 hover:bg-red-50 rounded transition">
-                       <XCircle className="w-4 h-4" />
-                     </button>
-                   </li>
-                 ))}
-               </ul>
-             </div>
-          )}
           <div className="flex justify-between items-center mt-2">
              <p className="text-sky-600 font-medium text-sm">Vui lòng nộp lại bài làm cho giáo viên.</p>
              <button
                onClick={handleSubmit}
-               className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-xl font-bold shadow-md transition"
+               disabled={!submittedUrl}
+               className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-xl font-bold shadow-md transition disabled:opacity-50"
              >
                Nộp bài <CheckCircle className="w-5 h-5" />
              </button>

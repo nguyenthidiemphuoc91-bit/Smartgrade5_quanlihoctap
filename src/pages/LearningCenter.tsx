@@ -1,11 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Play, FileText, Download, Trash2, X, Plus, Upload, Loader2 } from 'lucide-react';
+import { Play, FileText, Download, Trash2, X, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAppData } from '../context/AppDataContext';
 import { LearningMaterial } from '../types';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '../lib/firebase';
 
 export default function LearningCenter() {
   const { isTeacher } = useAuth();
@@ -14,54 +12,15 @@ export default function LearningCenter() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newType, setNewType] = useState<'video' | 'pdf'>('pdf');
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>('');
-  const [isUploading, setIsUploading] = useState(false);
-
-  const [errorMsg, setErrorMsg] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [driveUrl, setDriveUrl] = useState('');
 
   const handleDelete = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (confirm('Bạn có chắc chắn muốn xóa tài liệu này?')) {
+    if (confirm('Bạn có chắc chắn muốn xóa bài giảng này?')) {
       deleteMaterial(id);
       if (selectedMat?.id === id) {
         setSelectedMat(null);
-      }
-    }
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    setErrorMsg('');
-    const file = e.target.files?.[0];
-    if (file) {
-      const isVideo = file.type.includes('video') || file.name.toLowerCase().endsWith('.mp4');
-      const isPdf = file.type.includes('pdf') || file.name.toLowerCase().endsWith('.pdf');
-
-      if (isVideo || isPdf) {
-        setSelectedFile(file);
-        setNewTitle(file.name);
-        setNewType(isVideo ? 'video' : 'pdf');
-        
-        setIsUploading(true);
-        try {
-          const fileRef = ref(storage, `materials/${Date.now()}_${file.name}`);
-          await uploadBytes(fileRef, file);
-          const url = await getDownloadURL(fileRef);
-          setPreviewUrl(url);
-        } catch (error) {
-          console.error("Lỗi upload file:", error);
-          setErrorMsg("Có lỗi khi tải file lên.");
-          setPreviewUrl("");
-        } finally {
-          setIsUploading(false);
-        }
-      } else {
-        setErrorMsg('Vui lòng chọn file PDF hoặc Video');
-        setSelectedFile(null);
-        setPreviewUrl('');
-        setNewTitle('');
       }
     }
   };
@@ -70,24 +29,28 @@ export default function LearningCenter() {
     setIsModalOpen(false);
     setNewTitle('');
     setNewDesc('');
-    setSelectedFile(null);
-    setPreviewUrl('');
-    setErrorMsg('');
+    setYoutubeUrl('');
+    setDriveUrl('');
+  };
+
+  const getYouTubeEmbedUrl = (url: string) => {
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&?]+)/);
+    return match && match[1] ? `https://www.youtube.com/embed/${match[1]}` : null;
   };
 
   const handleCreate = () => {
-    if (!newTitle || !selectedFile) return;
+    if (!newTitle) return;
 
-    let thumbnail = newType === 'video' 
-      ? 'https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=400&q=80'
-      : 'https://images.unsplash.com/photo-1596495578065-6e0763fa1178?auto=format&fit=crop&w=400&q=80';
-
+    let thumbnail = 'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=400&q=80';
+    
     addMaterial({
       id: `mat_${Date.now()}`,
       title: newTitle,
       description: newDesc,
-      type: newType,
-      url: previewUrl,
+      type: 'lesson',
+      url: driveUrl || '',
+      youtubeUrl: youtubeUrl || '',
+      driveUrl: driveUrl || '',
       thumbnail
     });
     
@@ -106,7 +69,7 @@ export default function LearningCenter() {
              onClick={() => setIsModalOpen(true)}
              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-bold shadow-md transition-colors self-start md:self-auto flex items-center gap-2"
            >
-             <Plus className="w-5 h-5" /> Tải Tài Liệu Lên
+             <Plus className="w-5 h-5" /> Thêm Bài Giảng
            </button>
         )}
       </div>
@@ -116,7 +79,17 @@ export default function LearningCenter() {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold text-sky-900">{selectedMat.title}</h2>
              <div className="flex items-center gap-3">
-               {!isTeacher && selectedMat.type === 'pdf' && (
+               {selectedMat.driveUrl && (
+                 <a 
+                   href={selectedMat.driveUrl}
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   className="flex items-center gap-2 bg-emerald-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-emerald-600 transition"
+                 >
+                   <Download className="w-4 h-4" /> Tải tài liệu
+                 </a>
+               )}
+               {!isTeacher && selectedMat.type === 'pdf' && selectedMat.url && (
                  <a 
                    href={selectedMat.url}
                    download={selectedMat.title || 'tailieu.pdf'}
@@ -130,13 +103,23 @@ export default function LearningCenter() {
                <button onClick={() => setSelectedMat(null)} className="text-sky-500 hover:bg-sky-50 px-4 py-2 rounded-lg font-bold transition">Đóng</button>
             </div>
           </div>
-          {selectedMat.type === 'video' ? (
+          {selectedMat.youtubeUrl ? (
+            <div className="w-full bg-gray-50 rounded-xl overflow-hidden border border-gray-200" style={{ height: '70vh' }}>
+               <iframe 
+                 src={getYouTubeEmbedUrl(selectedMat.youtubeUrl) || ''} 
+                 className="w-full h-full" 
+                 title={selectedMat.title} 
+                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                 allowFullScreen
+               />
+            </div>
+          ) : selectedMat.type === 'video' ? (
             <video src={selectedMat.url} controls className="w-full rounded-xl bg-black" style={{ maxHeight: '500px' }} autoPlay />
-          ) : (
+          ) : selectedMat.url ? (
             <div className="w-full bg-gray-50 rounded-xl overflow-hidden border border-gray-200" style={{ height: '70vh' }}>
                <iframe src={selectedMat.url} className="w-full h-full" title={selectedMat.title} />
             </div>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -151,10 +134,10 @@ export default function LearningCenter() {
             <div className="relative h-48">
               <img src={mat.thumbnail} alt={mat.title} className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                {mat.type === 'video' ? <Play className="w-16 h-16 text-white" /> : <FileText className="w-16 h-16 text-white" />}
+                {mat.type === 'video' || mat.youtubeUrl ? <Play className="w-16 h-16 text-white" /> : <FileText className="w-16 h-16 text-white" />}
               </div>
               <div className="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-sky-900 uppercase">
-                {mat.type}
+                {mat.type === 'lesson' ? 'Bài giảng' : mat.type}
               </div>
               {isTeacher && (
                 <button 
@@ -174,7 +157,7 @@ export default function LearningCenter() {
         {materials.length === 0 && (
           <div className="col-span-full text-center py-12 text-sky-600 bg-sky-50/50 rounded-2xl border border-sky-100 border-dashed">
              <FileText className="w-12 h-12 mx-auto text-sky-300 mb-4" />
-             <p className="font-medium text-lg">Chưa có tài liệu nào.</p>
+             <p className="font-medium text-lg">Chưa có bài giảng nào.</p>
           </div>
         )}
       </div>
@@ -183,44 +166,20 @@ export default function LearningCenter() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-xl">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-sky-900">Tải Tài Liệu Lên</h2>
+              <h2 className="text-2xl font-bold text-sky-900">Thêm Bài Giảng</h2>
               <button onClick={closeModal} className="text-gray-400 hover:text-red-500">
                 <X className="w-6 h-6" />
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-sky-900 mb-2">Chọn file (PDF, MP4)</label>
-                <input 
-                  type="file" 
-                  accept=".pdf, application/pdf, video/mp4, video/*" 
-                  ref={fileInputRef} 
-                  onChange={handleFileChange} 
-                  className="hidden" 
-                />
-                <div 
-                  onClick={() => !isUploading && fileInputRef.current?.click()} 
-                  className={`border-2 border-dashed ${errorMsg ? 'border-red-300' : isUploading ? 'border-gray-200 bg-gray-50 opacity-70 cursor-not-allowed' : 'border-sky-200 cursor-pointer hover:bg-sky-50 transition'} rounded-xl p-8 text-center`}
-                >
-                   {isUploading ? (
-                     <Loader2 className={`w-10 h-10 text-sky-400 mx-auto mb-3 animate-spin`} />
-                   ) : (
-                     <Upload className={`w-10 h-10 ${errorMsg ? 'text-red-400' : 'text-sky-400'} mx-auto mb-3`} />
-                   )}
-                   <div className={`font-bold ${errorMsg ? 'text-red-700' : 'text-sky-700'}`}>{isUploading ? 'Đang tải lên...' : (selectedFile ? selectedFile.name : 'Nhấn để chọn file')}</div>
-                   <div className="text-sm text-sky-500 mt-1">Hỗ trợ định dạng .pdf, .mp4</div>
-                </div>
-                {errorMsg && <p className="text-red-600 text-sm mt-2 font-medium">{errorMsg}</p>}
-              </div>
-              
-              <div>
-                <label className="block text-sm font-bold text-sky-900 mb-2">Tiêu đề tài liệu</label>
+                <label className="block text-sm font-bold text-sky-900 mb-2">Tên bài giảng</label>
                 <input 
                   type="text" 
                   value={newTitle} 
                   onChange={e => setNewTitle(e.target.value)} 
                   className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
-                  placeholder="Nhập tiêu đề..."
+                  placeholder="Nhập tên bài giảng..."
                 />
               </div>
 
@@ -234,15 +193,37 @@ export default function LearningCenter() {
                   placeholder="Nhập mô tả..."
                 />
               </div>
+
+              <div>
+                <label className="block text-sm font-bold text-sky-900 mb-2">Link Video YouTube</label>
+                <input 
+                  type="text" 
+                  value={youtubeUrl} 
+                  onChange={e => setYoutubeUrl(e.target.value)} 
+                  className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  placeholder="Ví dụ: https://www.youtube.com/watch?v=..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-sky-900 mb-2">Link Tài liệu Google Drive</label>
+                <input 
+                  type="text" 
+                  value={driveUrl} 
+                  onChange={e => setDriveUrl(e.target.value)} 
+                  className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  placeholder="Link Google Drive tài liệu..."
+                />
+              </div>
             </div>
             <div className="mt-8 flex justify-end gap-3">
               <button onClick={closeModal} className="px-6 py-3 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition">Hủy</button>
               <button 
                 onClick={handleCreate} 
                 className="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-sm disabled:opacity-50"
-                disabled={!newTitle || !selectedFile || isUploading || !previewUrl}
+                disabled={!newTitle}
               >
-                Tải lên
+                Thêm bài giảng
               </button>
             </div>
           </div>

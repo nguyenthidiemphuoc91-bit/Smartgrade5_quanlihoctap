@@ -10,10 +10,8 @@ export default function AssignmentDetail() {
   const { assignments, updateAssignment, updateStudent, students, questions } = useAppData();
   const { user, isTeacher } = useAuth();
   
-  const [uploadedFiles, setUploadedFiles] = useState<{name: string, url: string}[]>([]);
+  const [submittedUrl, setSubmittedUrl] = useState<string>('');
   const [answers, setAnswers] = useState<Record<string, any>>({});
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [selectedSubmission, setSelectedSubmission] = useState<{studentId: string} | null>(null);
 
   const assignment = assignments.find(a => a.id === id);
@@ -49,7 +47,8 @@ export default function AssignmentDetail() {
 
     const currentSubmissions = assignment.submissions ? { ...assignment.submissions } : {};
     currentSubmissions[user.id] = {
-      uploadedFiles,
+      uploadedFiles: [], // keep uploadedFiles as empty array since types require it
+      submittedUrl: submittedUrl,
       submittedAt: new Date().toISOString()
     };
 
@@ -74,19 +73,6 @@ export default function AssignmentDetail() {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setUploadedFiles(prev => [...prev, { name: file.name, url }]);
-    }
-    if (e.target) e.target.value = '';
-  };
-
-  const handleRemoveFile = (index: number) => {
-    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
-  };
-  
   const handleAnswerChange = (questionId: string, answer: any) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
   };
@@ -262,51 +248,19 @@ export default function AssignmentDetail() {
 
         {!isTeacher && !isCompletedByUser && (
           <div className="mb-8">
-            <h3 className="text-xl font-bold text-sky-800 mb-4">Bài làm của bạn</h3>
+            <h3 className="text-xl font-bold text-sky-800 mb-4">Nộp bài làm của bạn</h3>
             
-            <div className="flex gap-4 mb-4">
-              <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx" />
-              <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
-              
-              <button 
-                onClick={() => fileInputRef.current?.click()}
-                className="flex-1 border-2 border-dashed border-sky-200 hover:border-sky-400 bg-sky-50 hover:bg-sky-100 text-sky-700 p-6 rounded-2xl transition flex items-center justify-center gap-3 flex-col"
-              >
-                <Upload className="w-8 h-8 text-sky-400" />
-                <span className="font-bold">Tải file lên (PDF, Word...)</span>
-              </button>
-              
-              <button 
-                onClick={() => cameraInputRef.current?.click()}
-                className="flex-1 border-2 border-dashed border-emerald-200 hover:border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 p-6 rounded-2xl transition flex items-center justify-center gap-3 flex-col"
-              >
-                <Camera className="w-8 h-8 text-emerald-400" />
-                <span className="font-bold">Chụp ảnh bài làm</span>
-              </button>
+            <div className="mb-4">
+              <label className="block text-sm font-bold text-sky-900 mb-2">Link bài làm (Google Drive, YouTube ...)</label>
+              <input 
+                type="text" 
+                value={submittedUrl} 
+                onChange={e => setSubmittedUrl(e.target.value)} 
+                className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                placeholder="Dán link bài làm của bạn vào đây..."
+              />
             </div>
-
-            {uploadedFiles.length > 0 && (
-              <div className="space-y-3">
-                <h4 className="font-bold text-sky-900 border-b border-sky-100 pb-2 mb-3">Tệp đã tải lên ({uploadedFiles.length})</h4>
-                <ul className="space-y-2">
-                  {uploadedFiles.map((f, i) => (
-                    <li key={i} className="flex items-center justify-between p-3 bg-white border border-sky-100 rounded-xl">
-                      <div className="flex items-center gap-3 overflow-hidden">
-                        {f.name.match(/\.(jpg|jpeg|png|gif)$/i) ? (
-                           <img src={f.url} alt="thumbnail" className="w-10 h-10 object-cover rounded-lg" />
-                        ) : (
-                           <FileText className="w-6 h-6 text-sky-500" />
-                        )}
-                        <span className="font-medium text-sky-800 truncate" title={f.name}>{f.name}</span>
-                      </div>
-                      <button onClick={() => handleRemoveFile(i)} className="p-2 text-red-500 hover:bg-red-50 rounded-full transition">
-                        <X className="w-5 h-5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            
           </div>
         )}
 
@@ -314,7 +268,8 @@ export default function AssignmentDetail() {
           <div className="flex justify-end pt-6 border-t border-sky-100 mt-6">
             <button 
               onClick={handleMarkComplete}
-              className="bg-green-500 hover:bg-green-600 text-white px-8 py-4 rounded-xl font-bold shadow-md transition text-lg flex items-center gap-2 block w-full md:w-auto text-center justify-center"
+              disabled={!submittedUrl && assignmentQuestions.length === 0}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-4 rounded-xl font-bold shadow-md transition text-lg flex items-center gap-2 block w-full md:w-auto text-center justify-center disabled:opacity-50"
             >
               <CheckCircle className="w-6 h-6" /> Hoàn thành bài tập
             </button>
@@ -327,25 +282,17 @@ export default function AssignmentDetail() {
             
             <div className="grid md:grid-cols-2 gap-6">
               <div className="bg-sky-50 rounded-2xl p-6 border border-sky-100">
-                <h4 className="font-bold text-sky-800 border-b border-sky-200 pb-2 mb-4">Tệp đã nộp</h4>
-                {assignment.submissions[user!.id].uploadedFiles?.length > 0 ? (
-                  <ul className="space-y-3">
-                    {assignment.submissions[user!.id].uploadedFiles.map((f, i) => (
-                      <li key={i} className="flex items-center justify-between p-3 bg-white border border-sky-100 rounded-xl">
-                        <div className="flex items-center gap-3 overflow-hidden">
-                          {f.name.match(/\.(jpg|jpeg|png|gif)$/i) ? (
-                             <img src={f.url} alt="thumbnail" className="w-10 h-10 object-cover rounded-lg" />
-                          ) : (
-                             <FileText className="w-6 h-6 text-sky-500" />
-                          )}
-                          <span className="font-medium text-sky-800 truncate" title={f.name}>{f.name}</span>
-                        </div>
-                        <a href={f.url} target="_blank" rel="noopener noreferrer" className="px-3 py-1 bg-sky-50 text-sky-600 rounded drop-shadow-sm font-bold text-sm hover:bg-sky-100">Xem file</a>
-                      </li>
-                    ))}
-                  </ul>
+                <h4 className="font-bold text-sky-800 border-b border-sky-200 pb-2 mb-4">Nội dung đã nộp</h4>
+                {assignment.submissions[user!.id].submittedUrl ? (
+                   <div className="flex items-center justify-between p-3 bg-white border border-sky-100 rounded-xl">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <FileText className="w-6 h-6 text-sky-500" />
+                        <span className="font-medium text-sky-800 truncate" title={assignment.submissions[user!.id].submittedUrl}>{assignment.submissions[user!.id].submittedUrl}</span>
+                      </div>
+                      <a href={assignment.submissions[user!.id].submittedUrl} target="_blank" rel="noopener noreferrer" className="px-3 py-1 bg-sky-50 text-sky-600 rounded drop-shadow-sm font-bold text-sm hover:bg-sky-100">Mở link</a>
+                   </div>
                 ) : (
-                  <p className="text-sm text-sky-700 italic">Không có tệp đính kèm.</p>
+                  <p className="text-sm text-sky-700 italic">Không có link đính kèm.</p>
                 )}
                 <div className="text-xs font-medium text-sky-600 mt-4">Nộp lúc: {new Date(assignment.submissions[user!.id].submittedAt).toLocaleString('vi-VN')}</div>
               </div>

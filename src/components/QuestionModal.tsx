@@ -29,9 +29,8 @@ export default function QuestionModal({ isOpen, onClose, onSave, initialData }: 
   const [rubric, setRubric] = useState('');
 
   // Media
-  const [image, setImage] = useState('');
-  const [audio, setAudio] = useState('');
-  const [excelUrl, setExcelUrl] = useState(initialData?.excelUrl || '');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [driveUrl, setDriveUrl] = useState('');
 
   useEffect(() => {
     if (initialData) {
@@ -39,9 +38,8 @@ export default function QuestionModal({ isOpen, onClose, onSave, initialData }: 
       setContent(initialData.content);
       setDifficulty(initialData.difficulty);
       setPoints(initialData.points);
-      setImage(initialData.image || '');
-      setAudio(initialData.audio || '');
-      setExcelUrl(initialData.excelUrl || '');
+      setYoutubeUrl(initialData.youtubeUrl || '');
+      setDriveUrl(initialData.driveUrl || '');
 
       if (initialData.type === 'mcq') {
         const mcq = initialData as any;
@@ -64,9 +62,8 @@ export default function QuestionModal({ isOpen, onClose, onSave, initialData }: 
       setAnswer('');
       setTfAnswer(true);
       setRubric('');
-      setImage('');
-      setAudio('');
-      setExcelUrl('');
+      setYoutubeUrl('');
+      setDriveUrl('');
     }
   }, [initialData, isOpen]);
 
@@ -81,9 +78,8 @@ export default function QuestionModal({ isOpen, onClose, onSave, initialData }: 
       points,
     };
     
-    if (image !== undefined) newQuestion.image = image || null;
-    if (audio !== undefined) newQuestion.audio = audio || null;
-    if (excelUrl !== undefined) newQuestion.excelUrl = excelUrl || null;
+    if (youtubeUrl !== undefined) newQuestion.youtubeUrl = youtubeUrl || null;
+    if (driveUrl !== undefined) newQuestion.driveUrl = driveUrl || null;
 
     switch (type) {
       case 'mcq':
@@ -122,38 +118,6 @@ export default function QuestionModal({ isOpen, onClose, onSave, initialData }: 
       setOptions(newOpts);
       if (mcqCorrectIdx >= newOpts.length) setMcqCorrectIdx(0);
     }
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      setImage(evt.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleAudioUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      setAudio(evt.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleDocumentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
-        setExcelUrl(evt.target?.result as string);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   return (
@@ -223,58 +187,24 @@ export default function QuestionModal({ isOpen, onClose, onSave, initialData }: 
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold text-sky-900 mb-2">Chèn Hình ảnh (Tùy chọn)</label>
+              <label className="block text-sm font-bold text-sky-900 mb-2">Link Video YouTube (Tùy chọn)</label>
               <input 
-                type="file" 
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 text-sm text-sky-900"
+                type="text" 
+                value={youtubeUrl} 
+                onChange={e => setYoutubeUrl(e.target.value)} 
+                className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                placeholder="Ví dụ: https://www.youtube.com/watch?v=..."
               />
-              {image && (
-                <div className="mt-2 relative inline-block">
-                  <img src={image} alt="Preview" className="h-20 rounded shadow-sm border border-sky-100" />
-                  <button onClick={() => setImage('')} className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 hover:bg-red-200">
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-sky-900 mb-2">Chèn Âm thanh (Tùy chọn)</label>
+              <label className="block text-sm font-bold text-sky-900 mb-2">Link Tài liệu Google Drive (Tùy chọn)</label>
               <input 
-                type="file" 
-                accept="audio/*"
-                onChange={handleAudioUpload}
-                className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 text-sm text-sky-900"
+                type="text" 
+                value={driveUrl} 
+                onChange={e => setDriveUrl(e.target.value)} 
+                className="w-full px-4 py-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                placeholder="Link Google Drive tài liệu..."
               />
-              {audio && (
-                <div className="mt-2 relative inline-block">
-                  <audio controls src={audio} className="h-8 max-w-[200px]" />
-                  <button onClick={() => setAudio('')} className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 hover:bg-red-200">
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm font-bold text-sky-900 mb-2">Chèn Tài liệu đính kèm (Excel - Tùy chọn)</label>
-              <input 
-                type="file" 
-                accept=".xls,.xlsx"
-                onChange={handleDocumentUpload}
-                className="w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100 text-sm text-sky-900"
-              />
-              {excelUrl && (
-                <div className="mt-2 flex items-center justify-between p-3 bg-rose-50 rounded-xl border border-rose-100">
-                  <span className="text-rose-700 font-bold text-sm">
-                    Đã đính kèm file Excel
-                  </span>
-                  <button onClick={() => setExcelUrl('')} className="bg-red-100 text-red-600 rounded-full p-1.5 hover:bg-red-200">
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
             </div>
           </div>
 
